@@ -38,6 +38,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 details.settings{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details.settings summary{cursor:pointer;font-weight:700}
 details.settings .row{margin-top:10px}
+#guide{margin-bottom:12px}
+#guide h3{font-size:15px;margin:14px 0 6px}
+#guide .gk{display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer}
+#guide .gk input{margin-top:4px;width:16px;height:16px;flex:none}
+#guide .gk input:checked+span{color:var(--muted);text-decoration:line-through}
+#guide table{border-collapse:collapse;font-size:14px;margin:6px 0}
+#guide td,#guide th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+#guide th{background:var(--soft)}
+#guide .motto{background:var(--soft);border-radius:8px;padding:8px 12px;margin-top:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .card{background:var(--panel);border:1.5px dashed var(--line);border-radius:10px;padding:14px;display:grid;gap:6px;position:relative}
 .card.ok{border-style:solid;border-color:var(--good)}
@@ -79,6 +88,7 @@ td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
 td.items{min-width:220px;max-width:380px}
 tr.unm td{background:var(--bad-bg)}
 tr.loss td{background:var(--loss-bg)}
+tr.pend td{color:var(--muted);background:var(--soft)}
 tr.chk td{background:var(--warn-bg)}
 .neg{color:var(--bad);font-weight:600}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin:1px 3px 1px 0;white-space:nowrap}
@@ -133,9 +143,44 @@ h2{font-size:16px;margin:6px 0 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 11/26-D</span></h1>
+    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/03-A</span></h1>
     <p class="sub">上傳三個檔案，自動配對每張訂單算利潤。沒對到的存到 Google Sheet，下次對帳接著配。檔案只在這台電腦計算。</p>
   </header>
+
+  <details class="settings" id="guide">
+    <summary>對帳步驟（每月照著做，打勾會記住到月底）</summary>
+    <div class="motto"><b>月中看問題，月初算帳。</b>月中那次只挑問題、不存檔；在月中修正的內容，月結時會自動帶入。</div>
+    <h3>每月 15 號左右：月中檢查（約 10 分鐘，不存檔）</h3>
+    <label class="gk"><input type="checkbox" data-gk="m1"><span>選「查看利潤」，日期選 1 號 ～ 14 號</span></label>
+    <label class="gk"><input type="checkbox" data-gk="m2"><span>上傳蝦皮訂單報表、文菖 3-1 出貨明細（都抓 1 號 ～ 14 號）</span></label>
+    <label class="gk"><input type="checkbox" data-gk="m3"><span>到「要核對」補缺進價，贈品按「免費」</span></label>
+    <label class="gk"><input type="checkbox" data-gk="m4"><span>② 取消但有出貨單：到系統刪單，再按「已刪除」</span></label>
+    <label class="gk"><input type="checkbox" data-gk="m5"><span>③ 沒對到出貨單：補出貨單號，或按「一鍵補齊」</span></label>
+    <p class="help">「待確定」的訂單不用管，等完成後月結會算進去。</p>
+    <h3>每月 1 ～ 5 號：月結上個月（約 20 ～ 30 分鐘）</h3>
+    <table><thead><tr><th>檔案</th><th>日期範圍（以結 11 月為例）</th></tr></thead><tbody>
+      <tr><td>蝦皮進帳報表（建議要傳）</td><td>整個月：11/1 ～ 11/30</td></tr>
+      <tr><td>蝦皮訂單報表（超過一個月分兩個檔，一起選）</td><td>往前多抓半個月：10/15 ～ 11/30</td></tr>
+      <tr><td>文菖 3-1 出貨明細</td><td>往前多抓一個月：10/1 ～ 11/30</td></tr>
+    </tbody></table>
+    <label class="gk"><input type="checkbox" data-gk="e1"><span>匯出上面三個檔案</span></label>
+    <label class="gk"><input type="checkbox" data-gk="e2"><span>選「月結對帳」，月份選要結的月份，上傳三個檔案</span></label>
+    <label class="gk"><input type="checkbox" data-gk="e3"><span>把「要核對」清空（看下面的處理方式）</span></label>
+    <label class="gk"><input type="checkbox" data-gk="e4"><span>按「存檔（月結）」</span></label>
+    <label class="gk"><input type="checkbox" data-gk="e5"><span>按「下載 Excel」留一份，報稅或給會計用</span></label>
+    <p class="help">還沒撥款的出貨單不用管，會自動轉到下個月。</p>
+    <h3>「要核對」怎麼處理</h3>
+    <table><tbody>
+      <tr><th>缺進價</th><td>填進價（未稅），贈品按「免費」</td></tr>
+      <tr><th>② 取消但有出貨單</th><td>到系統刪掉出貨單，再按「已刪除」</td></tr>
+      <tr><th>③ 沒對到出貨單</th><td>填「補出貨單號」按「對上」；沒開單就按「一鍵補齊」或「修改／補品項」</td></tr>
+      <tr><th>④ 有對到但要確認</th><td>看一下，沒問題按「確認沒問題」</td></tr>
+      <tr><th>⑤ 開單超過 60 天沒入帳</th><td>查蝦皮這筆是否取消或退貨</td></tr>
+      <tr><th>⑥ 月結後才退款</th><td>「看已存的月結」選那個月 → 這筆「修改這筆」改退款金額</td></tr>
+      <tr><th>還沒出貨的訂單</th><td>不用處理，開單後會自動對上</td></tr>
+    </tbody></table>
+    <p style="margin-top:8px"><button id="g-reset" type="button">清除打勾</button></p>
+  </details>
 
   <details class="settings" id="settings">
     <summary>設定（第一次使用請填）</summary>
@@ -317,13 +362,13 @@ function parseOrderMeta(rows){
       commission:-N(g(r,'成交手續費')),service:-N(g(r,'其他服務費')),payfee:-N(g(r,'金流與系統處理費')),
       buyerShip:N(g(r,'買家支付運費')),shipSub:N(g(r,'蝦皮補助運費')),returnShip:-Math.abs(N(g(r,'退貨運費'))),
       coupon:-N(g(r,'賣家負擔優惠券'))-N(g(r,'賣家負擔蝦幣回饋券')),
-      method:String(g(r,'付款方式')||'其他'),rate:String(g(r,'金流與系統處理費率')||'')};m.set(o.id,o)}
+      method:String(g(r,'付款方式')||'其他'),rate:String(g(r,'金流與系統處理費率')||''),retStatus:String(g(r,'退貨 / 退款狀態')||'').trim()};m.set(o.id,o)}
     const p=N(g(r,'商品活動價格'))||N(g(r,'商品原價'));
     o.act+=p*N(g(r,'數量'));o.ret+=p*N(g(r,'退貨數量'));
   }
   for(const o of m.values()){ // brand-new orders may not show fees yet: use the normal rates
     if(!CANCEL.test(o.status)&&!/完成/.test(o.status)&&!o.ret&&!o.commission&&!o.service&&!o.payfee&&o.act>0){const r=parseFloat(o.rate)||2.5;
-      o.commission=-Math.round(o.act*0.06);o.service=-60;o.payfee=-Math.round(o.act*r/100);o.feeEst=true}}
+      const nw=o.date&&o.date>=new Date(2026,11,11);o.commission=-Math.round(o.act*(nw?0.065:0.06));o.service=nw?-65:-60;/* 12/11 起蝦皮調漲：6.5%、每單 $65 */o.payfee=-Math.round(o.act*r/100);o.feeEst=true}}
   return [...m.values()];
 }
 // cancelled orders (不成立): never counted; only used to spot 3-1 invoices that should be deleted
@@ -344,7 +389,7 @@ function incomeFromOrders(meta,start,end,byCreated){
     const payout=o.act-o.ret+o.commission+o.service+o.payfee+o.coupon+o.returnShip;
     return {id:o.id,date:o.date,paid:o.done,orig:o.act,promo:0,refund:-o.ret,returnShip:o.returnShip,payout:Math.round(payout),
       commission:o.commission,service:o.service,payfee:o.payfee,ams:0,coupon:o.coupon,method:o.method,rate:o.rate,
-      buyerShip:o.buyerShip,shipSub:o.shipSub,shipPaid,comp:0,est:true,status:o.status,feeEst:!!o.feeEst};
+      buyerShip:o.buyerShip,shipSub:o.shipSub,shipPaid,comp:0,est:true,status:o.status,feeEst:!!o.feeEst,retStatus:o.retStatus};
   });
 }
 function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=48000,target=0.07,cancelled=[],allOrders=[],links={}}){
@@ -376,7 +421,7 @@ function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=4
   const byTotal=new Map();slipArr.forEach(s=>{(byTotal.get(s.total)||byTotal.set(s.total,[]).get(s.total)).push(s)});
   const ords=[...income.orders].sort((a,b)=>(a.date-b.date)||a.id.localeCompare(b.id));
   // 你手動補的出貨單號：最優先（可以一張訂單補好幾張出貨單，用逗號隔開）
-  for(const o of ords){const L=links[o.id];if(!L)continue;
+  for(const o of ords){const L=links[o.id];if(!L||o.adj)continue;
     const bl=String(L).split(/[\s,，、+]+/).filter(Boolean),ss=bl.map(b=>slips.get(b)).filter(x=>x&&!x.used);
     if(!ss.length){o.linkMissing=bl.join('、');continue}
     let x=ss[0];
@@ -385,13 +430,13 @@ function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=4
     ss.forEach(y=>y.used=true);x.used=true;o.slip=x;o.lag=x.date&&o.date?dd(x.date,o.date):0;o.score=10;o.byLink=true;}
   // 出貨單上有寫蝦皮訂單編號：直接對，100% 不會錯
   const byOid=new Map();slipArr.forEach(s=>{if(s.oid&&!byOid.has(s.oid))byOid.set(s.oid,s)});
-  for(const o of ords){if(o.slip)continue;const s=byOid.get(String(o.id).toUpperCase());if(s&&!s.used){o.slip=s;o.lag=s.date&&o.date?dd(s.date,o.date):0;o.score=10;o.byId=true;s.used=true}}
+  for(const o of ords){if(o.slip||o.adj)continue;const s=byOid.get(String(o.id).toUpperCase());if(s&&!s.used){o.slip=s;o.lag=s.date&&o.date?dd(s.date,o.date):0;o.score=10;o.byId=true;s.used=true}}
   // global matching: closest dates first, so an early order cannot take a later order's invoice
   const pairs=[];
   for(const o of ords){
     const items=orderItems&&orderItems[o.id];
     const keys=[...new Set([Math.round(o.orig),Math.round(o.orig+o.promo),Math.round(o.orig+o.promo+o.refund)])].filter(k=>k>0);
-    if(o.slip)continue;
+    if(o.slip||o.adj)continue;
     for(const s of keys.flatMap(k=>byTotal.get(k)||[])){
       if(s.used||(s.oid&&s.oid!==String(o.id).toUpperCase()))continue; // 寫了別張訂單編號的出貨單不能拿
       if(!s.date||!o.date)continue;const lag=dd(s.date,o.date);
@@ -408,7 +453,7 @@ function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=4
     const free=slipArr.filter(x=>!x.used&&x.date);
     const p2=[];
     for(const o of ords){
-      if(o.slip||!o.date)continue;let items=orderItems[o.id];if(!items)continue;
+      if(o.slip||o.adj||!o.date)continue;let items=orderItems[o.id];if(!items)continue;
       const target=o.refund<0&&items.some(i=>i.ret>0)?o.orig+o.promo+o.refund:o.orig;
       if(o.refund<0&&items.some(i=>i.ret>0))items=items.map(i=>({...i,qty:i.qty-i.ret})).filter(i=>i.qty>0); // partial return: compare only the kept items
       if(!items.length)continue;
@@ -429,6 +474,8 @@ function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=4
     o.fee=o.payout-o.sale-o.refund-o.returnShip;
     o.keep=o.orig>0?Math.max(0,(o.orig+o.refund)/o.orig):0;
     o.flags=[];
+    // 之前月結過的訂單，這個月進帳報表又出現（後來的退款、補扣或補撥）：只算這筆錢，成本之前已經算過
+    if(o.adj){o.cost=0;o.profit=Math.round(o.payout/TAX);o.noSlipRefund=true;o.missing=[];o.flags.push([`之前月結過（${o.adjMonth||''}），這筆是後來的調整（退款或補扣、補撥），成本不重算`,'warn']);continue;}
     
     if(o.slip&&o.refund!==0&&o.rev>0&&(o.keptMatch||Math.abs(o.slip.total-o.rev)<1)){o.keep=1;o.slipNet=true} // invoice already shows only the kept items
     if(o.slip){
@@ -852,7 +899,8 @@ function inputs(){
   const src=useInc?st.inc.orders:incomeFromOrders(st.ordMeta||[],M.start,M.end,!M.isMonth);
   st.estimated=!useInc;
   st.outside=useInc?src.filter(o=>!inMonth(o)).length:0;
-  const orders=src.filter(o=>(M.isMonth?inMonth(o):true)&&!doneO.has(o.id)).map(o=>({...o}));
+  const doneM=new Map();if(C)C.done.forEach(r=>{if(r[1]&&r[0]!==M.key)doneM.set(String(r[1]),r[0])});
+  const orders=src.filter(o=>(M.isMonth?inMonth(o):true)&&(!doneO.has(o.id)||(useInc&&inMonth(o)))).map(o=>doneO.has(o.id)?{...o,adj:true,adjMonth:doneM.get(o.id)}:{...o});
   const ids=new Set(orders.map(o=>o.id));
   if(C)C.pendingOrders.forEach(r=>{
     const id=String(r[0]);if(ids.has(id)||doneO.has(id)||r[8]===M.key)return;
@@ -886,7 +934,7 @@ function run(){
   st.M=M;st.fixed=fixed;st.vm=liveVM();st.live=true;
   const notes=[];
   if(back.length)notes.push('之前按了「已刪除」的出貨單 '+back.map(o=>`<b>${esc(o.slip.bline)}</b>（對到有效訂單 ${esc(o.id)}）`).join('、')+'，已自動還原並對上。');
-  if(!M.isMonth)notes.push(`查看 ${M.key}（${M.days} 天）<b>下單</b>的訂單：還沒完成的也算，金額用訂單報表裡的蝦皮手續費（剛下單還沒有手續費的，用 6%＋$60＋金流費率估）。會存成「最新一次結果」讓其他電腦也看得到，不影響每月對帳，固定成本照天數分攤。`);
+  if(!M.isMonth)notes.push(`查看 ${M.key}（${M.days} 天）<b>下單</b>的訂單：還沒完成的也算，金額用訂單報表裡的蝦皮手續費（剛下單還沒有手續費的，用平常日費率估：12/11 前 6%＋$60，12/11 起 6.5%＋$65，再加金流費率）。會存成「最新一次結果」讓其他電腦也看得到，不影響每月對帳，固定成本照天數分攤。`);
   else if(st.estimated)notes.push(`沒有上傳進帳報表：用訂單報表裡「${M.key} 完成」的訂單和蝦皮手續費來算，跟實際入帳通常只差幾元。要完全精準再上傳進帳報表。`);
   if(st.outside)notes.push(`進帳報表裡有 ${st.outside} 張不是 ${M.key} 入帳的訂單，這次沒有算進來。`);
   const ne=st.vm.orders.filter(o=>o.edited).length;
@@ -907,7 +955,7 @@ function feeBreakdown(ords,invFee){
   const o=ords.filter(x=>!x.carried);const S=k=>o.reduce((s,x)=>s+(x[k]||0),0);
   const base=o.reduce((s,x)=>s+x.orig+x.promo+x.refund,0);
   const total=o.reduce((s,x)=>s+x.payout-(x.orig+x.promo+x.refund),0);
-  const rows=[['成交手續費',S('commission')],['免運服務費（每單 $60）',S('service')],['金流與系統處理費（刷卡、付款）',S('payfee')]];
+  const rows=[['成交手續費',S('commission')],['免運服務費（每單 $60，12/11 起 $65）',S('service')],['金流與系統處理費（刷卡、付款）',S('payfee')]];
   if(S('ams'))rows.push(['AMS 推廣費用',S('ams')]);if(S('coupon'))rows.push(['賣家負擔優惠券',S('coupon')]);
   const shipNet=S('buyerShip')+S('shipSub')+S('shipPaid')+S('returnShip');
   rows.push(['運費（自付部分，含退貨運費）',shipNet]);
@@ -921,6 +969,14 @@ function feeBreakdown(ords,invFee){
   return {base,total:total+inv,rows,pay,ship,orders:o.length};
 }
 // one shape for both a fresh calculation and a result loaded from Google Sheet
+// 之前月結過的訂單，訂單報表顯示後來有退貨／退款：列出來提醒你回去改那個月
+function laterChanged(){const M=st.M,C=st.cloud;if(!M||!M.isMonth||!C||!C.done)return [];
+  const dm=new Map();C.done.forEach(r=>{if(r[1]&&r[0]!==M.key)dm.set(String(r[1]),r[0])});
+  const adj=new Set((st.res&&st.res.orders||[]).filter(o=>o.adj).map(o=>o.id));
+  // 跟月結當時存的退款比：不一樣才列出來（改過那個月的月結後，就會自動消失）
+  const saved=new Map();(C.refunds||[]).forEach(r=>{if(r[1])saved.set(String(r[1]),N(String(r[2]).replace(/,/g,'')))});
+  return (st.ordMeta||[]).filter(o=>dm.has(o.id)&&!adj.has(o.id)&&!confirmed.has('chg'+o.id)&&saved.has(o.id)&&Math.abs(-o.ret-saved.get(o.id))>=1)
+    .map(o=>({id:o.id,month:dm.get(o.id),date:ymd(o.date),ret:o.ret,was:saved.get(o.id),retStatus:o.retStatus||'',status:o.status,returnShip:o.returnShip}));}
 function liveVM(){const v=liveVM0();applyEdits(v);vmRecalc(v);return v}
 function liveVM0(){
   const r=st.res,M=st.M,T=r.T;
@@ -936,7 +992,9 @@ function liveVM0(){
       lines:o.slip?o.slip.lines.map((l,i)=>{const kf=o.lineQty?(l.qty?o.lineQty[i]/l.qty:0):o.keep;return [l.name,Math.round(l.qty*kf*100)/100,Math.round(l.sum*kf),Math.round(l.cost*kf),l.spec||'',l.prodno||'',Math.round((l.qty-l.qty*kf)*100)/100]}):[],
       shp:((st.ord&&st.ord[o.id])||[]).map(i=>[i.name,i.qty,i.price,i.ret||0]),
       chg:o.payout-o.rev-(('shipPaid' in o)?(o.buyerShip+o.shipSub+o.shipPaid+o.returnShip):o.returnShip),
-      cost:ok?o.cost:null,profit:ok?o.profit:null,missing:(o.missing||[]).join('、'),flags:o.flags,confirmed:confirmed.has(o.id),carried:!!o.carried,ok}}),
+      cost:ok?o.cost:null,profit:ok?o.profit:null,missing:(o.missing||[]).join('、'),flags:o.flags,confirmed:confirmed.has(o.id),carried:!!o.carried,ok,
+      status:o.status||'',adj:!!o.adj,pend:!M.isMonth&&(!/完成/.test(o.status||'')||!ok||!!o.feeEst)}}),
+    chg:laterChanged(),
     po:po.map(o=>{const stt=((st.ordMeta||[]).find(m=>m.id===o.id)||{}).status||'';const wait=/待出貨|未付款|待付款/.test(stt);
       return {date:ymd(o.date),id:o.id,payout:o.payout,wait,link:links[o.id]||'',why:o.linkMissing?`補的出貨單號 ${o.linkMissing} 在這次的 3-1 出貨明細裡找不到（日期範圍不夠，或單號打錯）`:wait?`蝦皮狀態「${stt}」：還沒出貨，等開出貨單後再對`:o.why,since:o.since||'',cand:o.cand.map(s=>`${s.bline}（${md(s.date)}・${fm(s.total)}）${s.items}`)}}),
     ps:ps.map(s=>({date:ymd(s.date),bline:s.bline,total:s.total,items:s.items,why:s.why,lv:s.lv,since:s.since||''})),
@@ -983,6 +1041,7 @@ function render(){
     ['利潤',hide(T.profit),T.missingOrders?`還有 ${T.missingOrders} 筆缺進價`:T.carriedMatched?`含補對上次保留 ${T.carriedMatched} 筆`:'扣完蝦皮費用'],
     ['淨利（稅前）',hide(T.profit-fixedFor(v)),v.isMonth===false?`再扣 ${v.days} 天的固定成本 ${fm(fixedFor(v))}`:`再扣固定成本 ${fm(fixedTotal())}（可在「固定成本」調整）`],
     ['稅後淨利',hide(afterTax(T.profit-fixedFor(v))),`預估所得稅 ${Math.round(taxRate()*100)}%`,true],
+    ...(T.pendN?[['待確定',`${T.pendN} 張`,`約 ${fm(T.pendPay)}：還沒完成、沒對到出貨單或手續費是估的，上面都沒算進去`]]:[]),
     ['要核對',`${checkCount(v)}`,v.isMonth===false?'查看幾天：只看這幾天的問題，不存檔':`另有 ${v.ps.filter(s=>s.lv==='keep').length} 張出貨單還沒入帳，已轉到下次對帳`]
   ].map(([l,x,s,h])=>`<div class="kpi${h?' hl':''}"><span class="l">${l}</span><span class="v${String(x).startsWith('-')?' neg':''}">${x}</span><span class="s">${esc(s)}</span></div>`).join('');
   $('#b-save').hidden=!st.live||v.isMonth===false;eyeBtn();
@@ -1040,13 +1099,14 @@ function orderCalc(o){const d=o.d;if(!d)return;
   if(o.ok){o.cost=Math.round(o.lines.reduce((s,l)=>s+N(l[3]),0));o.profit=Math.round((o.payout+(d.inv||0))/TAX-o.cost)}}
 function vmRecalc(v){
   v.orders.forEach(o=>{if(o.edited)orderCalc(o)});
-  const own=v.orders.filter(o=>!o.carried),ok=v.orders.filter(o=>o.ok);
-  const T=v.T;T.payout=own.reduce((s,o)=>s+o.payout,0);
+  // 查看利潤：還沒完成、沒對到出貨單、手續費是估的 → 待確定，不算進利潤
+  const own=v.orders.filter(o=>!o.carried&&!o.pend),ok=v.orders.filter(o=>o.ok&&!o.pend),pd=v.orders.filter(o=>o.pend);
+  const T=v.T;T.orders=own.length;T.pendN=pd.length;T.pendPay=pd.reduce((s,o)=>s+o.payout,0);T.missingOrders=ok.filter(o=>o.missing).length;T.payout=own.reduce((s,o)=>s+o.payout,0);
   T.fee=own.reduce((s,o)=>s+o.payout-(o.sale+o.refund)+((o.d&&o.d.inv)||0),0);
   T.cost=ok.reduce((s,o)=>s+(o.cost||0),0);T.profit=ok.reduce((s,o)=>s+(o.profit||0),0);T.net=T.profit-fixedTotal();
   const D=k=>own.reduce((s,o)=>s+((o.d&&o.d[k])||0),0),base=own.reduce((s,o)=>s+o.sale+o.refund,0);
   const shipNet=D('buyerShip')+D('shipSub')+D('shipPaid')+D('returnShip');
-  const rows=[['成交手續費',D('commission')],['免運服務費（每單 $60）',D('service')],['金流與系統處理費（刷卡、付款）',D('payfee')]];
+  const rows=[['成交手續費',D('commission')],['免運服務費（每單 $60，12/11 起 $65）',D('service')],['金流與系統處理費（刷卡、付款）',D('payfee')]];
   if(D('other'))rows.push(['其他（AMS、優惠券、賠償）',D('other')]);rows.push(['運費（自付部分，含退貨運費）',shipNet]);if(D('inv'))rows.push(['蝦皮代開發票（另外收）',D('inv')]);
   const pm=new Map();own.forEach(o=>{const k=o.method||'其他',p=pm.get(k)||{n:0,amt:0,fee:0,rates:new Set()};p.n++;p.amt+=o.sale+o.refund;p.fee+=(o.d&&o.d.payfee)||0;if(o.rate)p.rates.add(o.rate);pm.set(k,p)});
   v.fees={base,total:rows.reduce((s,r)=>s+r[1],0),rows,pay:[...pm.entries()].sort((a,b)=>b[1].amt-a[1].amt).map(([k,p])=>[k,p.n,p.amt,p.fee,[...p.rates].join('、')]),
@@ -1202,13 +1262,13 @@ function rOrders(){
   <p class="help">有問題的訂單，按單號下面的藍色「修改」就能直接改，改完按「儲存修改」會自動存檔。點欄位名稱可以排序：第一次由大到小（扣款是扣最多的排前面），再點一次反過來；點訂單看付款方式、運費細項和品項成本。</p>
   <div class="tbl"><table class="orders"><thead><tr><th>日期／訂單號碼</th><th>商品</th>${SORTS.map(([k,n])=>`<th class="r sort" data-s="${k}" title="點一下排序">${n}${arrow(k)}</th>`).join('')}</tr></thead><tbody>${
   list.map(o=>{const t=ded(o),b=o.sale+o.refund,op=st.open.has(o.id),d=o.d;
-  return `<tr data-id="${esc(o.id)}" class="clk ${o.ok?(o.profit<0?'loss':isCheck(o)?'chk':''):'unm'}">
+  return `<tr data-id="${esc(o.id)}" class="clk ${o.pend?'pend':o.ok?(o.profit<0?'loss':isCheck(o)?'chk':''):'unm'}">
   <td class="num">${op?'▾':'▸'} ${md2(o.date)}<div class="oid"><span class="lbl">蝦皮</span>${cp(o.id)}</div><div class="oid"><span class="lbl">文菖</span>${o.bline?cp(o.bline):'<span class="miss">沒有出貨單</span>'}</div><button class="mini-edit" data-edit="${esc(o.id)}">修改</button></td>
   <td class="items">${esc(o.items)}${o.missing?`<div class="miss">缺進價：${esc(o.missing)}</div>`:''}${o.flags.length?`<div>${pills(o.flags)}</div>`:''}</td>
   <td class="r">${fm(o.sale)}</td><td class="r ${o.refund?'neg':''}">${o.refund?fm(o.refund):''}</td>
   ${d?[d.commission,d.service,d.payfee,d.buyerShip+d.shipSub+d.shipPaid+d.returnShip,d.inv].map(x=>`<td class="r ${x<0?'neg':''}">${x?fm(x):'0'}</td>`).join(''):`<td class="r" colspan="5">${fm(o.chg??o.fee)}<div class="help">上次保留</div></td>`}
   <td class="r neg"><b>${fm(t)}</b><div class="help">${b>0?(Math.abs(t)/b*100).toFixed(1)+'%':''}</div></td>
-  <td class="r"><b>${fm(o.payout)}</b></td><td class="r">${o.ok?hide(o.cost):''}</td><td class="r ${st.show&&o.profit<0?'neg':''}">${o.ok?hide(o.profit):''}</td></tr>
+  <td class="r"><b>${fm(o.payout)}</b></td><td class="r">${o.ok&&!o.pend?hide(o.cost):''}</td><td class="r ${st.show&&o.profit<0&&!o.pend?'neg':''}">${o.pend?'<span class="pill p-info">待確定</span>':o.ok?hide(o.profit):''}</td></tr>
   ${op?`<tr class="detrow"><td colspan="13">${detail(o)}</td></tr>`:''}`}).join('')
   }</tbody></table></div><p class="help">顯示 ${list.length} 筆。紅底＝沒對到、粉紅底＝賠錢、黃底＝要看一下。扣款合計＝成交費＋服務費＋金流費＋運費＋代開發票，% 是佔商品金額（扣退款後）。${!st.show?'成本、利潤要先打開小眼睛才能排序。':''}</p>`;
   $('#panel').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
@@ -1220,7 +1280,7 @@ function rOrders(){
 }
 const isRet=o=>!!(o.refund||(o.d&&o.d.returnShip)||o.rs);
 const issueOrders=v=>v.orders.filter(o=>o.ok&&!o.confirmed&&o.flags.some(x=>(x[1]==='warn'||x[1]==='bad')&&!/缺進價/.test(x[0])));
-function checkCount(v){return v.missing.filter(m=>!ovr[m.prodno]).length+v.po.length+issueOrders(v).length+v.ps.filter(s=>s.lv==='warn'||s.lv==='cancel').length}
+function checkCount(v){return v.missing.filter(m=>!ovr[m.prodno]).length+v.po.filter(o=>!o.wait&&!o.pend).length+(v.chg||[]).length+issueOrders(v).length+v.ps.filter(s=>s.lv==='warn'||s.lv==='cancel').length}
 // what to do for each kind of ④ warning
 function advice(t){
   if(/部分退款/.test(t))return '客人退了部分商品，但 3-1 出貨單沒有扣掉退貨，所以成本先照退款比例扣。請在系統把退回的商品做銷退（或改出貨單），確認後按「確認沒問題」。';
@@ -1257,6 +1317,10 @@ function rPending(){
   iss.map(o=>{const fl=o.flags.filter(x=>x[1]!=='info'&&!/缺進價/.test(x[0]));return `<tr class="chk"><td class="num">${md2(o.date)}</td><td><div class="oid"><span class="lbl">蝦皮</span>${cp(o.id)}</div><div class="oid"><span class="lbl">文菖</span>${o.bline?cp(o.bline):''}</div></td><td class="items">${esc(o.items)}</td><td class="r">${fm(o.payout)}</td>
   <td style="min-width:240px">${pills(fl)}<div class="help" style="margin-top:4px">${esc(advice(fl.map(x=>x[0]).join(' ')))}</div></td><td><button data-goedit="${esc(o.id)}">修改</button> ${st.live?`<button class="primary" data-ok="${esc(o.id)}">確認沒問題</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="6">沒有。</td></tr>'
   }</tbody></table></div>
+  ${(v.chg||[]).length?`<h2>⑥ 之前月結過、後來有退貨／退款的訂單（${v.chg.length}）</h2>
+  <p class="help">這些訂單已經算在以前的月結裡，後來客人退貨或退款。請到上面「看已存的月結」選那個月份，點這筆「修改這筆」改成退款後的金額（退回的商品從出貨單品項刪掉），改完按「已處理」。</p>
+  <div class="tbl"><table><thead><tr><th>訂單日</th><th>蝦皮訂單編號</th><th>月結月份</th><th>現在狀態</th><th class="r">月結時的退款</th><th class="r">現在的退款</th><th></th></tr></thead><tbody>${
+  v.chg.map(c=>`<tr class="chk"><td class="num">${md2(c.date)}</td><td>${cp(c.id)}</td><td>${esc(c.month)}</td><td>${esc(c.status)}${c.retStatus?`<div class="help">${esc(c.retStatus)}</div>`:''}</td><td class="r">${fm(c.was||0)}</td><td class="r">${fm(-c.ret)}${c.returnShip<0?`<div class="help">退貨運費 ${fm(c.returnShip)}</div>`:''}</td><td>${st.live?`<button class="primary" data-chg="${esc(c.id)}">已處理</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
   <h2>⑤ 開單超過 60 天還沒入帳的出貨單（${need.length}）</h2>
   <div class="tbl"><table><thead><tr><th>開單日</th><th>出貨單號</th><th class="r">金額</th><th>商品</th><th></th></tr></thead><tbody>${
   need.map(s=>`<tr class="chk"><td class="num">${md2(s.date)}</td><td>${cp(s.bline)}</td><td class="r">${fm(s.total)}</td><td class="items">${esc(s.items)}</td><td>${rm('s'+esc(s.bline))}</td></tr>`).join('')||'<tr><td colspan="5">沒有。</td></tr>'
@@ -1269,6 +1333,7 @@ function rPending(){
   $('#panel').querySelectorAll('[data-goedit]').forEach(b=>b.onclick=()=>goEdit(b.dataset.goedit));
   $('#panel').querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>goFill(b.dataset.fill));
   $('#panel').querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>linkSlip(b.dataset.link,$(`[data-linkin="${CSS.escape(b.dataset.link)}"]`).value));
+  $('#panel').querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>{confirmed.add('chg'+b.dataset.chg);LS.set('confirmed',[...confirmed]);saveEditsCloud();st.vm=liveVM();render()});
   $('#panel').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{confirmed.add(b.dataset.ok);LS.set('confirmed',[...confirmed]);saveEditsCloud();st.vm=liveVM();render();saveSoon()});
   $('#panel').querySelectorAll('[data-deleted]').forEach(b=>b.onclick=()=>{deletedSlips.add(b.dataset.deleted);LS.set('deletedSlips',[...deletedSlips]);st.removed.add('s'+b.dataset.deleted);LS.set('removed',[...st.removed]);saveEditsCloud();st.vm=liveVM();render();saveSoon()});
   $('#panel').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.removed.add(b.dataset.rm);LS.set('removed',[...st.removed]);saveEditsCloud();st.vm=liveVM();render();saveSoon()});
@@ -1386,6 +1451,10 @@ $('#b-xlsx').onclick=()=>{
   XLSX.utils.book_append_sheet(wb,styledSheet(['商品編號','品名','規格','售價','數量'],v.missing.map(m=>[m.prodno,m.name,m.spec,m.price,m.qty]),null,[3],[18,30,22,9,8]),'缺進價');
   XLSX.writeFile(wb,`蝦皮利潤對帳_${v.month.replace('/','')}.xlsx`);
 };
+// 對帳步驟的打勾：每個月重新開始
+(function(){const mk='guide-'+new Date().toISOString().slice(0,7);let g=LS.get(mk,{});
+  document.querySelectorAll('[data-gk]').forEach(c=>{c.checked=!!g[c.dataset.gk];c.onchange=()=>{g[c.dataset.gk]=c.checked;LS.set(mk,g)}});
+  $('#g-reset').onclick=()=>{g={};LS.set(mk,g);document.querySelectorAll('[data-gk]').forEach(c=>c.checked=false)};})();
 setMode(mode);
 loadCloud();
 </script>
