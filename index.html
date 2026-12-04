@@ -143,7 +143,7 @@ h2{font-size:16px;margin:6px 0 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/03-A</span></h1>
+    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/04-B</span></h1>
     <p class="sub">上傳三個檔案，自動配對每張訂單算利潤。沒對到的存到 Google Sheet，下次對帳接著配。檔案只在這台電腦計算。</p>
   </header>
 
@@ -156,7 +156,7 @@ h2{font-size:16px;margin:6px 0 0}
     <label class="gk"><input type="checkbox" data-gk="m3"><span>到「要核對」補缺進價，贈品按「免費」</span></label>
     <label class="gk"><input type="checkbox" data-gk="m4"><span>② 取消但有出貨單：到系統刪單，再按「已刪除」</span></label>
     <label class="gk"><input type="checkbox" data-gk="m5"><span>③ 沒對到出貨單：補出貨單號，或按「一鍵補齊」</span></label>
-    <p class="help">「待確定」的訂單不用管，等完成後月結會算進去。</p>
+    <p class="help">「待確定」的訂單不用管，等完成後月結會算進去。對到出貨單的待確定訂單會先顯示預估利潤（灰色、不算進總利潤）。</p>
     <h3>每月 1 ～ 5 號：月結上個月（約 20 ～ 30 分鐘）</h3>
     <table><thead><tr><th>檔案</th><th>日期範圍（以結 11 月為例）</th></tr></thead><tbody>
       <tr><td>蝦皮進帳報表（建議要傳）</td><td>整個月：11/1 ～ 11/30</td></tr>
@@ -1041,7 +1041,7 @@ function render(){
     ['利潤',hide(T.profit),T.missingOrders?`還有 ${T.missingOrders} 筆缺進價`:T.carriedMatched?`含補對上次保留 ${T.carriedMatched} 筆`:'扣完蝦皮費用'],
     ['淨利（稅前）',hide(T.profit-fixedFor(v)),v.isMonth===false?`再扣 ${v.days} 天的固定成本 ${fm(fixedFor(v))}`:`再扣固定成本 ${fm(fixedTotal())}（可在「固定成本」調整）`],
     ['稅後淨利',hide(afterTax(T.profit-fixedFor(v))),`預估所得稅 ${Math.round(taxRate()*100)}%`,true],
-    ...(T.pendN?[['待確定',`${T.pendN} 張`,`約 ${fm(T.pendPay)}：還沒完成、沒對到出貨單或手續費是估的，上面都沒算進去`]]:[]),
+    ...(T.pendN?[['待確定',`${T.pendN} 張`,`入帳約 ${fm(T.pendPay)}${T.pendOk?`，其中 ${T.pendOk} 張預估利潤 ${st.show?fm(T.pendProfit):'＊＊＊＊'}`:''}：還沒完成、沒對到出貨單或手續費是估的，上面都沒算進去`]]:[]),
     ['要核對',`${checkCount(v)}`,v.isMonth===false?'查看幾天：只看這幾天的問題，不存檔':`另有 ${v.ps.filter(s=>s.lv==='keep').length} 張出貨單還沒入帳，已轉到下次對帳`]
   ].map(([l,x,s,h])=>`<div class="kpi${h?' hl':''}"><span class="l">${l}</span><span class="v${String(x).startsWith('-')?' neg':''}">${x}</span><span class="s">${esc(s)}</span></div>`).join('');
   $('#b-save').hidden=!st.live||v.isMonth===false;eyeBtn();
@@ -1101,7 +1101,7 @@ function vmRecalc(v){
   v.orders.forEach(o=>{if(o.edited)orderCalc(o)});
   // 查看利潤：還沒完成、沒對到出貨單、手續費是估的 → 待確定，不算進利潤
   const own=v.orders.filter(o=>!o.carried&&!o.pend),ok=v.orders.filter(o=>o.ok&&!o.pend),pd=v.orders.filter(o=>o.pend);
-  const T=v.T;T.orders=own.length;T.pendN=pd.length;T.pendPay=pd.reduce((s,o)=>s+o.payout,0);T.missingOrders=ok.filter(o=>o.missing).length;T.payout=own.reduce((s,o)=>s+o.payout,0);
+  const T=v.T;T.orders=own.length;T.pendN=pd.length;T.pendPay=pd.reduce((s,o)=>s+o.payout,0);T.pendOk=pd.filter(o=>o.ok).length;T.pendProfit=pd.filter(o=>o.ok).reduce((s,o)=>s+(o.profit||0),0);T.missingOrders=ok.filter(o=>o.missing).length;T.payout=own.reduce((s,o)=>s+o.payout,0);
   T.fee=own.reduce((s,o)=>s+o.payout-(o.sale+o.refund)+((o.d&&o.d.inv)||0),0);
   T.cost=ok.reduce((s,o)=>s+(o.cost||0),0);T.profit=ok.reduce((s,o)=>s+(o.profit||0),0);T.net=T.profit-fixedTotal();
   const D=k=>own.reduce((s,o)=>s+((o.d&&o.d[k])||0),0),base=own.reduce((s,o)=>s+o.sale+o.refund,0);
@@ -1268,7 +1268,7 @@ function rOrders(){
   <td class="r">${fm(o.sale)}</td><td class="r ${o.refund?'neg':''}">${o.refund?fm(o.refund):''}</td>
   ${d?[d.commission,d.service,d.payfee,d.buyerShip+d.shipSub+d.shipPaid+d.returnShip,d.inv].map(x=>`<td class="r ${x<0?'neg':''}">${x?fm(x):'0'}</td>`).join(''):`<td class="r" colspan="5">${fm(o.chg??o.fee)}<div class="help">上次保留</div></td>`}
   <td class="r neg"><b>${fm(t)}</b><div class="help">${b>0?(Math.abs(t)/b*100).toFixed(1)+'%':''}</div></td>
-  <td class="r"><b>${fm(o.payout)}</b></td><td class="r">${o.ok&&!o.pend?hide(o.cost):''}</td><td class="r ${st.show&&o.profit<0&&!o.pend?'neg':''}">${o.pend?'<span class="pill p-info">待確定</span>':o.ok?hide(o.profit):''}</td></tr>
+  <td class="r"><b>${fm(o.payout)}</b></td><td class="r">${o.ok?hide(o.cost):''}</td><td class="r ${st.show&&o.ok&&o.profit<0?'neg':''}">${o.ok?hide(o.profit):''}${o.pend?`<div><span class="pill p-info">待確定${o.ok?'（預估）':''}</span></div>`:''}</td></tr>
   ${op?`<tr class="detrow"><td colspan="13">${detail(o)}</td></tr>`:''}`}).join('')
   }</tbody></table></div><p class="help">顯示 ${list.length} 筆。紅底＝沒對到、粉紅底＝賠錢、黃底＝要看一下。扣款合計＝成交費＋服務費＋金流費＋運費＋代開發票，% 是佔商品金額（扣退款後）。${!st.show?'成本、利潤要先打開小眼睛才能排序。':''}</p>`;
   $('#panel').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
