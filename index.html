@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>蝦皮利潤對帳</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 /* 對帳工作台：上方三步驟，下方結果。鋼藍色重點，冷灰底。 */
 :root{
@@ -134,7 +134,7 @@ h2{font-size:16px;margin:6px 0 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/05-B</span></h1>
+    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/05-C</span></h1>
     <p class="sub">上傳三個檔案，自動配對每張訂單算利潤。沒對到的存到 Google Sheet，下次對帳接著配。檔案只在這台電腦計算。</p>
   </header>
 
@@ -155,11 +155,7 @@ h2{font-size:16px;margin:6px 0 0}
   </div>
   <div class="row">
     <span id="view-ctl" style="display:contents">
-    <label class="field">從<input id="i-from" type="date"></label>
-    <label class="field">到<input id="i-to" type="date"></label>
-    <div class="filters" style="align-self:end">
-      <button class="chip" data-q="today">今天</button><button class="chip" data-q="yday">昨天</button><button class="chip" data-q="2d">近 2 天</button><button class="chip" data-q="7d">近 7 天</button><button class="chip" data-q="month">本月到今天</button><button class="chip" data-q="lastm">上個月</button>
-    </div>
+    <span class="field" style="align-self:end;font-size:15px">本次資料：<b id="view-range">上傳訂單報表後顯示</b></span>
     </span>
     <span id="recon-ctl" style="display:contents">
     <label class="field">對帳月份（蝦皮撥款的月份）<input id="i-month" type="month"></label>
@@ -702,51 +698,53 @@ function setMode(m){mode=m;LS.set('mode',m);
   $('#view-ctl').hidden=m!=='view';$('#recon-ctl').hidden=m!=='recon';$('#view-ctl').style.display=m==='view'?'contents':'none';$('#recon-ctl').style.display=m==='recon'?'contents':'none';
   showRanges();checkCover();run()}
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-function setRange(a,b){$('#i-from').value=dIn(a);$('#i-to').value=dIn(b);LS.set('range',[dIn(a),dIn(b)]);showRanges();checkCover();run()}
-(function(){const t=new Date();const r=LS.get('range',null);
-  if(r){$('#i-from').value=r[0];$('#i-to').value=r[1]}else{const T=dIn(t);$('#i-from').value=T;$('#i-to').value=T}
+(function(){const t=new Date();
   const p=new Date(t.getFullYear(),t.getMonth()-1,1);$('#i-month').value=LS.get('month',`${p.getFullYear()}-${String(p.getMonth()+1).padStart(2,'0')}`)})();
-['#i-from','#i-to'].forEach(id=>$(id).addEventListener('change',()=>{LS.set('range',[$('#i-from').value,$('#i-to').value]);showRanges();checkCover();run()}));
 $('#i-month').addEventListener('change',()=>{LS.set('month',$('#i-month').value);showRanges();checkCover();run()});
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const t=new Date(),T=new Date(t.getFullYear(),t.getMonth(),t.getDate()),q=b.dataset.q;
-  if(q==='today')setRange(T,T);else if(q==='yday'){const y=new Date(+T-DAY);setRange(y,y)}
-  else if(q==='2d')setRange(new Date(+T-DAY),T);else if(q==='7d')setRange(new Date(+T-6*DAY),T);
-  else if(q==='month')setRange(new Date(T.getFullYear(),T.getMonth(),1),T);
-  else if(q==='lastm')setRange(new Date(T.getFullYear(),T.getMonth()-1,1),new Date(T.getFullYear(),T.getMonth(),0))});
 function monthInfo(){
   if(mode==='recon'){
     const [y,m]=($('#i-month').value||'').split('-').map(Number);const start=new Date(y,m-1,1),end=new Date(y,m,0);
     return {key:`${y}/${String(m).padStart(2,'0')}`,start,end,isMonth:true,days:end.getDate(),mdays:end.getDate(),ordFrom:new Date(y,m-2,15),costFrom:new Date(y,m-2,1)};
   }
-  const a=toDate($('#i-from').value),b=toDate($('#i-to').value)||a;
-  const start=a&&b&&a>b?b:a,end=a&&b&&a>b?a:b;
+  // 查看利潤：日期就是這次上傳的訂單報表涵蓋的日期
+  const sp=span(st.ordInfo||[]),t=new Date(),T=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  const start=sp?sp[0]:T,end=sp?sp[1]:T;
   const key=+start===+end?ymd(start):`${ymd(start)}–${md(end)}`;
   const days=Math.round((end-start)/DAY)+1,mdays=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
   return {key,start,end,isMonth:false,days,mdays,ordFrom:new Date(+start-20*DAY),costFrom:new Date(+start-30*DAY)};
 }
 function ranges(){const M=monthInfo();return {inc:[M.start,M.end],ord:[M.ordFrom,M.end],cost:[M.costFrom,M.end]}}
-function showRanges(){const R=ranges(),M=monthInfo();for(const k of ['inc','ord','cost'])$('#r-'+k).textContent=M.isMonth?`${ymd(R[k][0])} ～ ${ymd(R[k][1])}`:'不限，有包含要看的日期就好'}
+function showRanges(){const R=ranges(),M=monthInfo();for(const k of ['inc','ord','cost'])$('#r-'+k).textContent=M.isMonth?`${ymd(R[k][0])} ～ ${ymd(R[k][1])}`:'抓你要看的日期就好';
+  const sp=span(st.ordInfo||[]);$('#view-range').textContent=sp?`${ymd(sp[0])} ～ ${ymd(sp[1])}（${M.days} 天）`:'上傳訂單報表後顯示'}
 showRanges();
 setTimeout(matStatus,0);
 
 function msg(t,cls){$('#msg').innerHTML=t?`<div class="banner ${cls||''}">${t}</div>`:''}
 
 // cloud
-async function loadCloud(){
-  const url=LS.get('url',SHEET_URL);st.cloud=null;
-  if(!url){$('#cloud').textContent='還沒設定 Google Sheet，沒對到的資料無法保留到下次。';run();return}
-  $('#cloud').textContent='正在讀取 Google Sheet…';
-  try{
-    const r=await fetch(url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(LS.get('key','')));
-    const j=await r.json();if(!j.ok)throw new Error(j.error||'讀取失敗');
+function applyCloud(j,cached){
     st.cloud=j;
-    if(j.edits){edits={};j.edits.forEach(r=>{try{const k=String(r[0]),v=JSON.parse(r[1]);
+    if(!cached&&j.edits){edits={};j.edits.forEach(r=>{try{const k=String(r[0]),v=JSON.parse(r[1]);
       if(k==='__confirmed__')confirmed=new Set(v);else if(k==='__deleted__')deletedSlips=new Set(v);else if(k==='__removed__')st.removed=new Set(v);else if(k==='__links__')links=v;else edits[k]=v}catch(e){}});LS.set('links',links);
       LS.set('edits',edits);LS.set('confirmed',[...confirmed]);LS.set('deletedSlips',[...deletedSlips]);LS.set('removed',[...st.removed])}
-    fillHist(j);
+    fillHist(j);if(cached)return; // 修改、固定成本、補的進價：這台電腦本來就有記，不用舊的蓋掉
     if(j.fixed&&j.fixed.length){fixedItems=j.fixed.map(r=>[String(r[0]),N(r[1])]);LS.set('fixedItems',fixedItems)}
     if(j.overrides){ovr={};j.overrides.forEach(r=>{if(r[0]&&r[2]!=='')ovr[String(r[0])]={name:r[1],cost:N(r[2]),at:r[3]}});LS.set('costOverrides2',ovr)}
     $('#cloud').textContent=`Google Sheet：上次保留訂單 ${j.pendingOrders.length} 筆、出貨單 ${new Set(j.pendingLines.map(x=>x[0])).size} 張。`;
+}
+let cloudFirst=true;
+async function loadCloud(){
+  const url=LS.get('url',SHEET_URL);
+  if(!url){st.cloud=null;$('#cloud').textContent='還沒設定 Google Sheet，沒對到的資料無法保留到下次。';run();return}
+  // 先用這台電腦記住的上一次資料馬上顯示，Google Sheet 讀完再換成最新的
+  if(cloudFirst){cloudFirst=false;try{const c=JSON.parse(localStorage.getItem('cloudCache')||'null');if(c&&c.url===url){applyCloud(c.j,true);run();$('#cloud').textContent='先顯示上次的資料，正在跟 Google Sheet 同步…'}}catch(e){}}
+  else st.cloud=null;
+  if(!st.cloud)$('#cloud').textContent='正在讀取 Google Sheet…';
+  try{
+    const r=await fetch(url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(LS.get('key','')));
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'讀取失敗');
+    applyCloud(j);
+    try{localStorage.setItem('cloudCache',JSON.stringify({url,j}))}catch(e){try{localStorage.removeItem('cloudCache')}catch(e2){}}
   }catch(e){const perm=/Failed to fetch|NetworkError|JSON|Unexpected token|<!DOCTYPE/i.test(String(e.message||e));
     $('#cloud').innerHTML=perm?'<b style="color:#c00">讀不到 Google Sheet：這台電腦沒有權限。</b>請到 Apps Script「部署 → 管理部署作業 → 鉛筆」，把「誰可以存取」改成<b>「所有人」</b>，再部署新版本。':'讀不到 Google Sheet：'+esc(e.message)+'（請檢查設定裡的網址）';
     const c=$('#cloud');c.hidden=false}
@@ -782,7 +780,7 @@ function coverText(sp,want){
 }
 function setCard(k,text,ok,warn){const c=$('#c-'+k);c.classList.toggle('ok',ok);const s=$('#s-'+k);s.textContent=text;s.classList.toggle('warn',!!warn)}
 function matStatus(){if(st.master)setCard('mat',`✓ 記住 ${st.masterAt} 上傳的成本檔（${Object.keys(st.master).length.toLocaleString()} 項有成本）\n商品成本有更新再上傳就好`,true)}
-function checkCover(){matStatus();
+function checkCover(){matStatus();showRanges();
   const R=ranges();
   if(st.inc){const c=coverText([st.inc.start,st.inc.end],R.inc);setCard('inc',`✓ ${st.inc.orders.length} 張訂單\n${c.t}`,true,!c.ok)}
   if(st.ord){const c=coverText(span(st.ordInfo),R.ord);const em=(st.ordEmpty||[]).length?`\n⚠ ${st.ordEmpty.join('、')} 是空的（在「待出貨」分頁匯出的），請改從「全部」分頁匯出`:'';setCard('ord',`✓ ${Object.keys(st.ord).length} 張訂單\n${c.t}${em}`,true,!c.ok||!!em)}
@@ -893,7 +891,7 @@ function run(){
   else if(st.estimated)notes.push(`沒有上傳進帳報表：用訂單報表裡「${M.key} 完成」的訂單和蝦皮手續費來算，跟實際入帳通常只差幾元。要完全精準再上傳進帳報表。`);
   if(st.outside)notes.push(`進帳報表裡有 ${st.outside} 張不是 ${M.key} 入帳的訂單，這次沒有算進來。`);
   const ne=st.vm.orders.filter(o=>o.edited).length;
-  if(ne)notes.push(`已自動套用你之前修改過的 <b>${ne}</b> 筆訂單（存在 Google Sheet，不用重改）。`);
+  if(ne)notes.push(`<b>有 ${ne} 筆訂單之前改過</b>，已自動套用你改的金額（存在 Google Sheet，不用重改）。在「每筆訂單」按「已修改」就能看是哪幾筆、改了什麼。`);
   msg(notes.join('<br>'),notes.length?'warn':'');
   $('#result').hidden=false;render();
   st.coverOk=coverOk();
@@ -1045,9 +1043,11 @@ function applyEdits(v){v.orders.forEach(o=>{const e=edits[o.id];if(!e)return;con
   if(B){if(e.sale===B.sale)sale=o.sale;if(e.refund===B.refund)refund=o.refund;
     if(o.d&&B.d){d={...e.d};for(const k in e.d)if(e.d[k]===B.d[k]&&k in o.d)d[k]=o.d[k]}
     if(same(e.lines,B.lines)&&o.lines&&o.lines.length)lines=o.lines;}
+  const NM={sale:'商品金額',refund:'退款',commission:'成交手續費',service:'服務費',payfee:'金流費',other:'其他',buyerShip:'買家運費',shipSub:'運費補助',shipPaid:'代付運費',returnShip:'退貨運費',inv:'發票費'};
+  const chg=B?[...['sale','refund'].filter(k=>e[k]!==B[k]),...(e.d&&B.d?Object.keys(e.d).filter(k=>e.d[k]!==B.d[k]):[]),...(same(e.lines,B.lines)?[]:['品項／成本'])].map(k=>NM[k]||k):[];
   Object.assign(o,{sale,refund,d,lines,note:e.note||'',edited:true,ok:true});
   if(e.lines.length)o.items=e.lines.map(l=>`${l[0]}${(l[4]||l[5])?'（'+(l[4]||l[5])+'）':''}×${l[1]}`).join('、');
-  if(!o.flags.some(x=>x[0]==='已手動修改'))o.flags=[...o.flags.filter(x=>x[0]!=='對不起來'),['已手動修改','good']];})}
+  o.flags=[...o.flags.filter(x=>x[0]!=='對不起來'&&!String(x[0]).startsWith('已手動修改')),[chg.length?'已手動修改：'+chg.join('、'):'已手動修改','good']];})}
 function orderCalc(o){const d=o.d;if(!d)return;
   o.payout=Math.round(o.sale+o.refund+d.commission+d.service+d.payfee+(d.other||0)+d.buyerShip+d.shipSub+d.shipPaid+d.returnShip);
   o.ship=d.buyerShip+d.shipSub+d.shipPaid+d.returnShip;o.chg=d.commission+d.service+d.payfee+(d.other||0);o.rs=d.returnShip;
@@ -1206,13 +1206,14 @@ function rOrders(){
     if(f==='check'&&!isCheck(o))return false;
     if(f==='carried'&&!o.carried)return false;
     if(f==='ret'&&!isRet(o))return false;
+    if(f==='ed'&&!o.edited)return false;
     if(q&&!(o.id.toLowerCase().includes(q)||String(o.bline||'').includes(q)||o.items.toLowerCase().includes(q)))return false;
     return true});
   const S=st.sort;
   if(S&&S.k&&!(['cost','profit'].includes(S.k)&&!st.show)){list=[...list].sort((a,b)=>{const x=sv(a,S.k),y=sv(b,S.k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return S.dir*(x-y)})}
   const NEGK=['refund','commission','service','payfee','ship','inv','ded'];
   const arrow=k=>S&&S.k===k?((NEGK.includes(k)?S.dir>0:S.dir<0)?' ↓大':' ↑小'):'';
-  $('#panel').innerHTML=`<div class="filters">${[['all','全部'],['loss','賠錢'],['ret','退貨'],['carried','上次保留']].map(([k,n])=>`<button class="chip" aria-pressed="${f===k}" data-f="${k}">${n}</button>`).join('')}
+  $('#panel').innerHTML=`<div class="filters">${[['all','全部'],['loss','賠錢'],['ret','退貨'],['carried','上次保留'],['ed',`已修改 ${st.vm.orders.filter(o=>o.edited).length}`]].map(([k,n])=>`<button class="chip" aria-pressed="${f===k}" data-f="${k}">${n}</button>`).join('')}
   <input class="search" id="q" type="search" placeholder="搜尋蝦皮或文菖單號、商品" value="${esc(st.q)}"></div>
   <p class="help">有問題的訂單，按單號下面的藍色「修改」就能直接改，改完按「儲存修改」會自動存檔。點欄位名稱可以排序：第一次由大到小（扣款是扣最多的排前面），再點一次反過來；點訂單看付款方式、運費細項和品項成本。</p>
   <div class="tbl"><table class="orders"><thead><tr><th>日期／訂單號碼</th><th>商品</th>${SORTS.map(([k,n])=>`<th class="r sort" data-s="${k}" title="點一下排序">${n}${arrow(k)}</th>`).join('')}</tr></thead><tbody>${
