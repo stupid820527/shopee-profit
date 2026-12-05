@@ -143,7 +143,7 @@ h2{font-size:16px;margin:6px 0 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/04-B</span></h1>
+    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/05-A</span></h1>
     <p class="sub">上傳三個檔案，自動配對每張訂單算利潤。沒對到的存到 Google Sheet，下次對帳接著配。檔案只在這台電腦計算。</p>
   </header>
 
@@ -231,7 +231,7 @@ h2{font-size:16px;margin:6px 0 0}
     <label class="card" id="c-mat"><input type="file" id="f-mat" accept=".xlsx,.xls">
       <span class="t">④ 商品成本檔<span class="tag">有更新才傳</span></span>
       <span class="range">系統匯出的 MATSAVE</span>
-      <span class="h">系統進價是 0 的商品，改用這裡的成本：NEWPR（新進價）優先，沒有的話用 STANDP 牌價 × SOUPRI 進貨折數。上傳一次會記住。</span>
+      <span class="h">成本都以這裡為準：NEWPR（新進價）優先，沒有的話用 STANDP 牌價 × SOUPRI 進貨折數。都沒有的請在 APP 手動補。上傳一次會記住。</span>
       <span class="st" id="s-mat">尚未選擇</span></label>
   </section>
   <p class="help">為什麼要抓比較長：訂單要等客人按完成才撥款，開單也可能晚幾天，所以訂單和 3-1 出貨明細要比進帳多抓前面一段。</p>
@@ -394,15 +394,13 @@ function incomeFromOrders(meta,start,end,byCreated){
 }
 function analyze({cost,income,orderItems,overrides={},master={},invFee=0,fixed=48000,target=0.07,cancelled=[],allOrders=[],links={}}){
   const lines=cost.map(l=>{
-    // order: system cost > product cost file (NEWPR, else STANDP x SOUPRI) > cost typed in the app (0 = free item)
-    let sourp=l.sourp,src='sys';
-    if(!(l.sourp>0)){
-      if(master[l.prodno]>0){sourp=master[l.prodno];src='master'}
-      else if(overrides[l.prodno]!=null&&overrides[l.prodno]!==''){sourp=N(overrides[l.prodno]);src='ovr'}
-    }
+    // order: product cost file (NEWPR, else STANDP x SOUPRI) > cost typed in the app (0 = free item); 3-1 SOURP is not used
+    let sourp=0,src='none';
+    if(master[l.prodno]>0){sourp=master[l.prodno];src='master'}
+    else if(overrides[l.prodno]!=null&&overrides[l.prodno]!==''){sourp=N(overrides[l.prodno]);src='ovr'}
     const bad=!(sourp>0)&&src!=='ovr';
-    const odd=src==='sys'&&!bad&&l.sourp>l.price; // set piece or unit mismatch: keep real cost, list for review
-    return {...l,sourp,bad,odd,src,ov:src!=='sys'};
+    const odd=src==='master'&&!bad&&sourp>l.price; // set piece or unit mismatch: keep real cost, list for review
+    return {...l,sourp,bad,odd,src,ov:src==='ovr'};
   });
   let cs=0,ss=0;lines.forEach(l=>{if(!l.bad&&!l.odd){cs+=l.sourp*l.qty;ss+=l.sum}});
   const ratio=ss?cs/ss:0.72;
@@ -925,7 +923,7 @@ function run(){
   const fixed=fixedTotal();
   st.res=analyze({cost,income:{orders,start:M.start,end:M.end},orderItems:st.ord,overrides:ovNums(),master:st.master||{},invFee:N(LS.get('invfee',2)),fixed,target:0.07,cancelled:(st.cancelled||[]).map(k=>({...k,used:false})),allOrders:(st.ordMeta||[]).filter(o=>!CANCEL.test(o.status)).map(o=>({id:o.id,date:o.date,items:st.ord[o.id]})),links});
   // system now has its own cost for some filled-in items: drop those
-  const fixedNow=Object.keys(ovr).filter(k=>st.cost.some(l=>l.prodno===k&&l.sourp>0)||(st.master&&st.master[k]>0));
+  const fixedNow=Object.keys(ovr).filter(k=>st.master&&st.master[k]>0);
   if(fixedNow.length){fixedNow.forEach(k=>delete ovr[k]);st.ovrDropped=fixedNow.length;LS.set('costOverrides2',ovr);saveOvr()}
   // 按過「已刪除」的出貨單，這次對到還有效的蝦皮訂單：自動還原
   const back=st.res.orders.filter(o=>o.slip&&o.slip.lines.some(l=>l.wasDeleted));
@@ -934,6 +932,7 @@ function run(){
   st.M=M;st.fixed=fixed;st.vm=liveVM();st.live=true;
   const notes=[];
   if(back.length)notes.push('之前按了「已刪除」的出貨單 '+back.map(o=>`<b>${esc(o.slip.bline)}</b>（對到有效訂單 ${esc(o.id)}）`).join('、')+'，已自動還原並對上。');
+  if(!st.master)notes.push('<b>這台電腦還沒上傳過④商品成本檔</b>，成本都會算成 0，請先上傳 MATSAVE。');
   if(!M.isMonth)notes.push(`查看 ${M.key}（${M.days} 天）<b>下單</b>的訂單：還沒完成的也算，金額用訂單報表裡的蝦皮手續費（剛下單還沒有手續費的，用平常日費率估：12/11 前 6%＋$60，12/11 起 6.5%＋$65，再加金流費率）。會存成「最新一次結果」讓其他電腦也看得到，不影響每月對帳，固定成本照天數分攤。`);
   else if(st.estimated)notes.push(`沒有上傳進帳報表：用訂單報表裡「${M.key} 完成」的訂單和蝦皮手續費來算，跟實際入帳通常只差幾元。要完全精準再上傳進帳報表。`);
   if(st.outside)notes.push(`進帳報表裡有 ${st.outside} 張不是 ${M.key} 入帳的訂單，這次沒有算進來。`);
@@ -1141,7 +1140,7 @@ function suggestLines(id){
   return its.map(it=>{const q=it.qty-(it.ret||0);let best=null,bv=0;
     uniq.forEach(l=>{const v=itemLine({...it,qty:-1},l);if(v>bv){bv=v;best=l}});
     if(!best||bv<2)return [it.name.slice(0,40),q,it.price*q,0,'（找不到，請自己填）',''];
-    const unit=best.sourp>0?best.sourp:((st.master&&st.master[best.prodno])||0);
+    const unit=(st.master&&st.master[best.prodno])||0;
     return [best.name,q,it.price*q,Math.round(unit*q*100)/100,best.spec||'',best.prodno];
   }).filter(l=>l[1]>0);
 }
