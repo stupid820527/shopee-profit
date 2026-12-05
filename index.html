@@ -134,7 +134,7 @@ h2{font-size:16px;margin:6px 0 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/05-C</span></h1>
+    <h1>蝦皮利潤對帳 <span class="tag" id="ver">版本 12/05-D</span></h1>
     <p class="sub">上傳三個檔案，自動配對每張訂單算利潤。沒對到的存到 Google Sheet，下次對帳接著配。檔案只在這台電腦計算。</p>
   </header>
 
@@ -222,7 +222,7 @@ function bigrams(s){s=String(s||'').toLowerCase().replace(/\s+/g,'');const o=new
 function sim(a,b){const A=bigrams(a),B=bigrams(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.min(A.size,B.size)}
 
 function parseCostRows(rows){
-  const need=['BLINE','SUM','DATIME','SOURP','ACCOUNT','PRICE'];
+  const need=['BLINE','SUM','DATIME','ACCOUNT','PRICE']; // 3-1 只用來配對訂單和出貨單，SOURP 不用
   const hi=rows.findIndex(r=>r&&need.every(k=>r.includes(k)));
   if(hi<0)throw new Error('3-1 出貨明細找不到需要的欄位：'+need.join('、'));
   const h=rows[hi],ix=k=>h.indexOf(k);
@@ -231,7 +231,7 @@ function parseCostRows(rows){
     if(!r||r[ix('BLINE')]==null||r[ix('BLINE')]==='')continue;
     out.push({prodno:String(r[ix('PRODNO')]??'').trim(),name:String(r[ix('CHINESE')]??r[ix('PRODNO')]??'').replace(/\s+/g,' ').trim(),
       spec:String(r[ix('SPEC')]??'').trim(),qty:N(r[ix('ACCOUNT')]),price:N(r[ix('PRICE')]),sum:N(r[ix('SUM')]),
-      date:toDate(r[ix('DATIME')]),bline:String(r[ix('BLINE')]),sourp:N(r[ix('SOURP')]),
+      date:toDate(r[ix('DATIME')]),bline:String(r[ix('BLINE')]),sourp:0,
       oid:(r.map(v=>String(v??'').toUpperCase().match(/\b\d{6}[0-9A-Z]{8}\b/)).find(m=>m&&/[A-Z]/.test(m[0]))||[''])[0]}); // 蝦皮訂單編號（如果出貨明細有帶這欄）
   }
   return out;
@@ -1096,7 +1096,7 @@ function suggestLines(id){
   return its.map(it=>{const q=it.qty-(it.ret||0);let best=null,bv=0;
     uniq.forEach(l=>{const v=itemLine({...it,qty:-1},l);if(v>bv){bv=v;best=l}});
     if(!best||bv<2)return [it.name.slice(0,40),q,it.price*q,0,'（找不到，請自己填）',''];
-    const unit=(st.master&&st.master[best.prodno])||0;
+    const unit=(st.master&&st.master[best.prodno])||(ovr[best.prodno]?N(ovr[best.prodno].cost):0);
     return [best.name,q,it.price*q,Math.round(unit*q*100)/100,best.spec||'',best.prodno];
   }).filter(l=>l[1]>0);
 }
@@ -1108,7 +1108,7 @@ function editForm(o){
   return `<div class="editbox"><h3>修改這筆（存檔後會同步到 Google Sheet）</h3>
   <div class="efgrid">${f('sale','商品金額',o.sale)}${f('refund','退款（負數）',o.refund)}${f('commission','成交手續費',d.commission)}${f('service','其他服務費',d.service)}${f('payfee','金流與系統處理費',d.payfee)}
   ${f('buyerShip','買家支付運費',d.buyerShip)}${f('shipPaid','蝦皮代付運費（負數）',d.shipPaid)}${f('shipSub','蝦皮補助運費',d.shipSub)}${f('returnShip','退貨運費（你負擔，負數）',d.returnShip)}${f('other','其他',d.other||0)}${f('inv','代開發票（負數）',d.inv)}</div>
-  <h3 style="margin-top:10px">文菖出貨單品項（退回的商品請刪除）</h3>${sug?'<p class="help" style="margin-bottom:6px">這筆沒有出貨單，下面是 APP 依蝦皮商品名稱，從 3-1 出貨明細找到的品項和成本（數量×單位進價），請確認後按「儲存修改」。</p>':''}
+  <h3 style="margin-top:10px">文菖出貨單品項（退回的商品請刪除）</h3>${sug?'<p class="help" style="margin-bottom:6px">這筆沒有出貨單，下面是 APP 依蝦皮商品名稱，從 3-1 出貨明細找到的品項，成本用商品成本檔（數量×單位進價），請確認後按「儲存修改」。</p>':''}
   <div class="tbl"><table class="mini edit"><thead><tr><th>品名</th><th>規格型號</th><th>數量</th><th>金額</th><th>成本（未稅）</th><th></th></tr></thead><tbody id="ef-lines">${lines}</tbody></table></div>
   <label class="ef" style="margin-top:8px;max-width:520px"><span>備註</span><input data-note value="${esc(o.note||'')}"></label>
   <div class="actions" style="margin-top:10px"><button id="ef-add">＋ 新增品項</button><button class="primary" id="ef-save">儲存修改</button><button id="ef-cancel">取消</button>${edits[o.id]?'<button id="ef-reset">還原成原始資料</button>':''}</div></div>`;
@@ -1321,7 +1321,7 @@ async function changedFixed(){
 function rMissing(P){
   P=P||$('#panel');
   const list=st.vm.missing.filter(m=>!ovr[m.prodno]),filled=Object.entries(ovr).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)));
-  P.innerHTML=`<p class="help">系統進價是 0、商品成本檔也查不到的商品，目前成本算 0。填入正確的未稅進價，或不用成本的贈品按「免費」，會存到 Google Sheet 大家共用。之後系統或商品成本檔有了進價，就改用那邊的。</p>
+  P.innerHTML=`<p class="help">商品成本檔（MATSAVE）查不到進價的商品（沒有 NEWPR，也沒有 STANDP×SOUPRI），目前成本先算 0。填入正確的未稅進價，或不用成本的贈品按「免費」，會存到 Google Sheet 大家共用。之後商品成本檔有了進價，就改用商品成本檔。</p>
   <h2>① 缺進價的商品（${list.length}）</h2>
   <div class="tbl"><table><thead><tr><th>商品編號</th><th>品名</th><th class="r">售價</th><th class="r">數量</th><th>填進價</th></tr></thead><tbody>${
   list.map(m=>`<tr class="chk"><td class="num">${esc(m.prodno)}</td><td>${esc(m.name)} <span class="help">${esc(m.spec)}</span></td><td class="r">${fm(m.price)}</td><td class="r">${m.qty}</td>
